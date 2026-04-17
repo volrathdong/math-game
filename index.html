@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🧩 图形大作战</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0d1b2a;color:#ecf0f1;font-family:'Segoe UI','Microsoft YaHei',sans-serif;min-height:100vh;user-select:none}
+button{background:#e94560;color:#fff;border:none;padding:10px 24px;border-radius:8px;font-size:16px;font-weight:700;cursor:pointer;transition:all .2s;font-family:inherit}
+button:hover{transform:translateY(-2px);box-shadow:0 4px 15px rgba(233,69,96,.4)}
+button:disabled{opacity:.5;cursor:not-allowed;transform:none}
+
+.screen{display:none;width:100%;min-height:100vh}
+.screen.active{display:flex;flex-direction:column;align-items:center;justify-content:center}
+
+/* 开始 */
+#startScreen{background:linear-gradient(135deg,#0d1b2a,#1a1a3e);gap:20px;padding:40px}
+#startScreen h1{font-size:48px;font-weight:900;background:linear-gradient(135deg,#ff6b6b,#f1c40f);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.subtitle{color:#7f8c8d;font-size:16px;margin-bottom:20px}
+.name-inputs{display:flex;gap:30px;margin:20px 0}
+.name-group{display:flex;flex-direction:column;align-items:center;gap:8px}
+.name-group label{font-size:18px;font-weight:700}
+.red-t{color:#ff6b6b}.blue-t{color:#5dade2}
+.name-group input{background:#1b2838;border:2px solid #2a3f5f;color:#ecf0f1;padding:10px 16px;border-radius:8px;font-size:18px;width:160px;text-align:center;font-family:inherit}
+.name-group input:focus{outline:none;border-color:#e94560}
+
+/* 抽奖 */
+#pickScreen{background:linear-gradient(135deg,#0d1b2a,#1a1a3e);gap:20px}
+#pickScreen h2{font-size:28px}
+.slot-machine{display:flex;gap:16px;padding:20px}
+.slot-item{width:100px;height:100px;background:#1b2838;border:3px solid #2a3f5f;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:48px;transition:all .3s;flex-shrink:0}
+.slot-item.sel{border-color:#f1c40f;box-shadow:0 0 20px rgba(241,196,15,.5);transform:scale(1.15)}
+#pickInfo{font-size:20px;min-height:30px}
+
+/* 游戏 */
+#gameScreen{background:#0d1b2a;padding:10px 15px;justify-content:flex-start;gap:8px}
+.top-bar{width:100%;max-width:1100px;display:flex;justify-content:space-between;align-items:center;padding:8px 16px;background:#1b2838;border-radius:10px;border:1px solid #2a3f5f}
+.top-bar .title{font-size:18px;font-weight:900}
+.top-bar .target{font-size:16px;color:#f1c40f;font-weight:700}
+.top-bar .tmr{font-size:14px;color:#7f8c8d}
+.top-bar .tmr.urg{color:#e74c3c;font-weight:700;animation:pulse .8s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+
+.game-body{display:flex;gap:12px;max-width:1100px;width:100%;align-items:flex-start}
+.pp{width:130px;background:#1b2838;border-radius:10px;padding:10px;text-align:center;border:2px solid #2a3f5f;flex-shrink:0}
+.pp.ar{border-color:#e74c3c;box-shadow:0 0 12px rgba(231,76,60,.3)}
+.pp.ab{border-color:#3498db;box-shadow:0 0 12px rgba(52,152,219,.3)}
+.pn{font-size:15px;font-weight:700;margin-bottom:3px}
+.pa{font-size:34px;font-weight:900;line-height:1.1}
+.pl{font-size:10px;color:#7f8c8d}
+.pd{font-size:13px;color:#7f8c8d;margin-top:3px}
+.pd.cl{color:#f1c40f;font-weight:700}
+
+.ca{flex:1;display:flex;flex-direction:column;align-items:center}
+#gCanvas{cursor:crosshair;border-radius:6px;border:2px solid #2a3f5f}
+
+.pool{width:100%;max-width:1100px;background:#1b2838;border-radius:10px;padding:10px;border:1px solid #2a3f5f}
+.pool h4{font-size:12px;color:#7f8c8d;margin-bottom:6px;text-align:center}
+.cards{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.card{background:#1e3a5f;border:2px solid #2a4a6f;border-radius:8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:all .2s;padding:6px}
+.card:hover{border-color:#f1c40f;transform:translateY(-3px);box-shadow:0 4px 12px rgba(0,0,0,.3)}
+.card .clbl{font-size:10px;color:#7f8c8d;margin-top:3px;font-weight:700}
+
+.abar{width:100%;max-width:1100px;display:flex;justify-content:center;align-items:center;gap:15px;padding:12px 20px;border-radius:10px;border:2px solid #2a3f5f;transition:background .3s,border-color .3s}
+.abar.turn-r{background:rgba(231,76,60,0.15);border-color:#e74c3c}
+.abar.turn-b{background:rgba(52,152,219,0.15);border-color:#3498db}
+.ti{font-size:22px;font-weight:900;letter-spacing:1px}
+.ti .arrow{display:inline-block;animation:bounce .6s infinite alternate}
+@keyframes bounce{0%{transform:translateX(0)}100%{transform:translateX(6px)}}
+
+/* 结算 */
+#resultScreen{background:linear-gradient(135deg,#0d1b2a,#1a1a3e);gap:20px;padding:40px;position:relative;overflow:hidden}
+#resultScreen h2{font-size:42px;font-weight:900;z-index:1}
+.rd{font-size:20px;color:#aaa;text-align:center;line-height:2;z-index:1}
+#fireworkCanvas{position:absolute;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none}
+
+/* 弹窗 */
+.ov{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.7);z-index:1000;align-items:center;justify-content:center;flex-direction:column;gap:20px}
+.ov.act{display:flex}
+.ov .big{font-size:52px;font-weight:900;color:#e74c3c}
+.ov .sub{font-size:24px;color:#ecf0f1}
+
+.toast{position:fixed;top:20px;left:50%;transform:translateX(-50%) translateY(-100px);background:#1b2838;border:2px solid #f1c40f;padding:12px 24px;border-radius:10px;font-size:16px;font-weight:700;z-index:2000;transition:transform .4s ease}
+.toast.show{transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+
+<div id="startScreen" class="screen active">
+  <h1>🧩 图形大作战</h1>
+  <div class="subtitle">数格子 · 抢位堵位 · 爆炸博弈</div>
+  <div class="name-inputs">
+    <div class="name-group"><label><span class="red-t">🔴 红方</span>（先手）</label><input id="n1" placeholder="输入名字" maxlength="6"></div>
+    <div class="name-group"><label><span class="blue-t">🔵 蓝方</span></label><input id="n2" placeholder="输入名字" maxlength="6"></div>
+  </div>
+  <button onclick="startGame()">开始游戏 🎮</button>
+  <button onclick="showRules()" style="background:#2a3f5f;font-size:14px;padding:8px 18px">📖 玩法介绍</button>
+</div>
+
+<!-- 玩法介绍弹窗 -->
+<div class="ov" id="rulesOv">
+  <div style="background:#1b2838;border-radius:16px;padding:30px 36px;max-width:480px;border:2px solid #2a3f5f;position:relative">
+    <div style="position:absolute;top:12px;right:16px;cursor:pointer;font-size:24px;color:#7f8c8d" onclick="hideRules()">✕</div>
+    <h2 style="font-size:28px;margin-bottom:16px;text-align:center">🧩 图形大作战</h2>
+    <div style="font-size:15px;line-height:2;color:#ddd">
+      <p><b>🎯 目标：</b>轮流往容器里放积木，先让自己的面积恰好等于目标值就赢！</p>
+      <p style="margin-top:10px"><b>🎮 怎么玩：</b></p>
+      <p>① 从牌池选一块积木（选了不能放回哦！）</p>
+      <p>② 放进容器里</p>
+      <p>③ 换对手操作</p>
+      <p style="margin-top:10px"><b>⚠️ 注意！</b></p>
+      <p>💥 面积超过目标 → 积木爆炸，还会炸掉旁边一块积木！</p>
+      <p>💣 放不下 → 变炸弹，可以丢到对手旁边炸他！</p>
+      <p style="margin-top:10px"><b>🏆 谁赢？</b></p>
+      <p>⭐ 面积刚好 = 目标 → 你赢了！</p>
+      <p>⏰ 回合用完 → 面积大的赢</p>
+    </div>
+    <div style="text-align:center;margin-top:18px">
+      <button onclick="hideRules()">知道了！</button>
+    </div>
+  </div>
+</div>
+
+<div id="pickScreen" class="screen">
+  <h2>✨ 抽取魔法阵 ✨</h2>
+  <div class="slot-machine" id="slotM"></div>
+  <div id="pickInfo"></div>
+</div>
+
+<div id="gameScreen" class="screen">
+  <div class="top-bar">
+    <span class="title">🧩 图形大作战</span>
+    <span class="target" id="tgtD">目标: --</span>
+    <span class="tmr" id="tmrD"></span>
+    <span style="cursor:pointer;font-size:14px;color:#7f8c8d" onclick="showRules()">📖 玩法介绍</span>
+  </div>
+  <div class="game-body">
+    <div class="pp" id="p1"><div class="pn red-t" id="pn1">红方</div><div class="pa red-t" id="pa1">0</div><div class="pl">已收集面积</div><div class="pd" id="pd1">差: --</div></div>
+    <div class="ca"><canvas id="gCanvas"></canvas></div>
+    <div class="pp" id="p2"><div class="pn blue-t" id="pn2">蓝方</div><div class="pa blue-t" id="pa2">0</div><div class="pl">已收集面积</div><div class="pd" id="pd2">差: --</div></div>
+  </div>
+  <div class="pool">
+    <h4 id="poolTitle">📦 图形牌池 — 数格子算面积，慎重选牌（选了不能放回！）</h4>
+    <div class="cards" id="cBox"></div>
+  </div>
+  <div class="abar"><div class="ti" id="tInfo">轮到：--</div></div>
+</div>
+
+<div id="resultScreen" class="screen">
+  <canvas id="fireworkCanvas"></canvas>
+  <h2 id="rTitle">🎉</h2>
+  <div id="rSubtitle" style="font-size:28px;font-weight:700;z-index:1"></div>
+  <div class="rd" id="rDetail"></div>
+  <button onclick="location.reload()" style="z-index:1">再来一局 🔄</button>
+</div>
+
+<div class="ov" id="ov"><div class="big" id="ovB"></div><div class="sub" id="ovS"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ====== CONFIG ======
+const CFG = { POOL:8, DEATH:40, OT:3, RATIO:0.3 };
+const CL = 40, GS = 16;
+
+// ====== POLYOMINO PIECES ======
+// Each: {name, cells:[[r,c],...]}  面积=cells.length
+const PIECES = [
+  // === 3格 (小型) ===
+  {n:'3横',c:[[0,0],[0,1],[0,2]],sz:'s'},
+  {n:'3竖',c:[[0,0],[1,0],[2,0]],sz:'s'},
+  {n:'L3a',c:[[0,0],[1,0],[1,1]],sz:'s'},
+  {n:'L3b',c:[[0,1],[1,0],[1,1]],sz:'s'},
+  {n:'L3c',c:[[0,0],[0,1],[1,0]],sz:'s'},
+  {n:'L3d',c:[[0,0],[0,1],[1,1]],sz:'s'},
+  // === 4格 (小型) ===
+  {n:'I4横',c:[[0,0],[0,1],[0,2],[0,3]],sz:'s'},
+  {n:'I4竖',c:[[0,0],[1,0],[2,0],[3,0]],sz:'s'},
+  {n:'O4',c:[[0,0],[0,1],[1,0],[1,1]],sz:'s'},
+  {n:'T4',c:[[0,0],[0,1],[0,2],[1,1]],sz:'s'},
+  {n:'T4u',c:[[0,0],[1,0],[2,0],[1,1]],sz:'s'},
+  {n:'T4d',c:[[0,1],[1,0],[1,1],[2,1]],sz:'s'},
+  {n:'T4l',c:[[1,0],[0,1],[1,1],[1,2]],sz:'s'},
+  {n:'S4',c:[[0,1],[0,2],[1,0],[1,1]],sz:'s'},
+  {n:'Z4',c:[[0,0],[0,1],[1,1],[1,2]],sz:'s'},
+  {n:'L4a',c:[[0,0],[1,0],[2,0],[2,1]],sz:'s'},
+  {n:'L4b',c:[[0,0],[0,1],[0,2],[1,0]],sz:'s'},
+  {n:'J4a',c:[[0,0],[0,1],[1,0],[2,0]],sz:'s'},
+  {n:'J4b',c:[[0,0],[1,0],[1,1],[1,2]],sz:'s'},
+  // === 5格 (中型) ===
+  {n:'P5',c:[[0,0],[0,1],[1,0],[1,1],[2,0]],sz:'m'},
+  {n:'+5',c:[[0,1],[1,0],[1,1],[1,2],[2,1]],sz:'m'},
+  {n:'T5',c:[[0,0],[0,1],[0,2],[1,1],[2,1]],sz:'m'},
+  {n:'U5',c:[[0,0],[0,2],[1,0],[1,1],[1,2]],sz:'m'},
+  {n:'L5',c:[[0,0],[1,0],[2,0],[3,0],[3,1]],sz:'m'},
+  {n:'I5',c:[[0,0],[0,1],[0,2],[0,3],[0,4]],sz:'m'},
+  // === 6格 (中型) ===
+  {n:'2x3',c:[[0,0],[0,1],[0,2],[1,0],[1,1],[1,2]],sz:'m'},
+  {n:'3x2',c:[[0,0],[0,1],[1,0],[1,1],[2,0],[2,1]],sz:'m'},
+  {n:'L6a',c:[[0,0],[1,0],[2,0],[3,0],[3,1],[3,2]],sz:'m'},
+  {n:'T6',c:[[0,0],[0,1],[0,2],[0,3],[1,1],[1,2]],sz:'m'},
+  {n:'Z6',c:[[0,0],[0,1],[1,1],[1,2],[2,2],[2,3]],sz:'m'},
+  {n:'C6',c:[[0,0],[0,1],[0,2],[1,0],[1,2],[2,0]],sz:'m'},
+  // === 8格 (大型) ===
+  {n:'2x4',c:[[0,0],[0,1],[0,2],[0,3],[1,0],[1,1],[1,2],[1,3]],sz:'l'},
+  {n:'4x2',c:[[0,0],[0,1],[1,0],[1,1],[2,0],[2,1],[3,0],[3,1]],sz:'l'},
+  {n:'大L8',c:[[0,0],[1,0],[2,0],[3,0],[4,0],[4,1],[4,2],[4,3]],sz:'l'},
+  {n:'大T8',c:[[0,0],[0,1],[0,2],[0,3],[0,4],[1,2],[2,2],[3,2]],sz:'l'},
+  // === 9格 (大型) ===
+  {n:'3x3',c:[[0,0],[0,1],[0,2],[1,0],[1,1],[1,2],[2,0],[2,1],[2,2]],sz:'l'},
+  {n:'3x3缺角',c:[[0,0],[0,1],[0,2],[1,0],[1,1],[1,2],[2,0],[2,1]],sz:'l'},
+];
+
+// ====== CONTAINERS ======
+const CONTAINERS = [
+  {name:'小猫',icon:'🐱',raw:[[0,0,1,1,0,0,0,0,0,0,0,0,0,1,1,0],[0,1,1,1,1,0,0,0,0,0,0,0,1,1,1,0],[0,1,1,1,1,1,0,0,0,0,0,1,1,1,1,0],[0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0],[0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0],[0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0],[0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0],[0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0],[0,0,1,1,1,1,1,1,1,1,1,1,1,1,0,0],[0,0,1,1,1,1,1,1,1,1,1,1,1,1,0,0],[0,0,1,1,1,1,1,1,1,1,1,1,1,1,0,0],[0,0,1,1,1,1,1,1,1,1,1,1,1,1,0,0],[0,0,1,1,1,1,1,1,1,1,1,1,1,1,0,0],[0,0,1,1,1,1,0,0,0,0,1,1,1,1,0,0],[0,0,1,1,1,1,0,0,0,0,1,1,1,1,0,0],[0,0,1,1,1,0,0,0,0,0,0,1,1,1,0,0]]},
+  {name:'兔子头',icon:'🐰',raw:[[0,0,1,1,1,0,0,0,0,0,1,1,1,0,0,0],[0,0,1,1,1,0,0,0,0,0,1,1,1,0,0,0],[0,0,1,1,1,0,0,0,0,0,1,1,1,0,0,0],[0,0,1,1,1,0,0,0,0,0,1,1,1,0,0,0],[0,0,1,1,1,1,0,0,0,1,1,1,1,0,0,0],[0,0,0,1,1,1,1,1,1,1,1,1,0,0,0,0],[0,0,1,1,1,1,1,1,1,1,1,1,1,0,0,0],[0,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0],[0,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0],[0,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0],[0,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0],[0,0,1,1,1,1,1,1,1,1,1,1,1,0,0,0],[0,0,0,1,1,1,1,1,1,1,1,1,0,0,0,0],[0,0,0,0,1,1,1,1,1,1,1,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]]},
+  {name:'爱心',icon:'❤️',raw:[[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,1,1,1,1,0,0,0,1,1,1,1,0,0,0],[0,1,1,1,1,1,1,0,1,1,1,1,1,1,0,0],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0],[0,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0],[0,0,1,1,1,1,1,1,1,1,1,1,1,0,0,0],[0,0,0,1,1,1,1,1,1,1,1,1,0,0,0,0],[0,0,0,0,1,1,1,1,1,1,1,0,0,0,0,0],[0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,0],[0,0,0,0,0,0,1,1,1,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]]},
+  {name:'机器人',icon:'🤖',raw:[[0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0],[0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0],[0,0,0,0,1,1,1,1,1,1,0,0,0,0,0,0],[0,0,0,0,1,1,1,1,1,1,0,0,0,0,0,0],[0,0,0,0,1,1,1,1,1,1,0,0,0,0,0,0],[0,0,0,0,1,1,1,1,1,1,0,0,0,0,0,0],[0,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0],[0,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0],[0,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0],[0,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0],[0,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0],[0,0,0,0,1,1,1,1,1,1,0,0,0,0,0,0],[0,0,0,0,1,1,1,1,1,1,0,0,0,0,0,0],[0,0,0,0,1,1,0,0,1,1,0,0,0,0,0,0],[0,0,0,0,1,1,0,0,1,1,0,0,0,0,0,0],[0,0,0,1,1,1,0,0,1,1,1,0,0,0,0,0]]},
+  {name:'恐龙',icon:'🦕',raw:[[0,0,0,0,0,0,0,0,0,0,1,1,1,0,0,0],[0,0,0,0,0,0,0,0,0,1,1,1,1,1,0,0],[0,0,0,0,0,0,0,0,0,1,1,1,1,1,0,0],[0,0,0,0,0,0,0,0,0,0,1,1,1,0,0,0],[0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0],[1,1,0,0,0,0,0,0,0,1,1,1,0,0,0,0],[1,1,1,0,0,0,0,0,1,1,1,1,0,0,0,0],[0,1,1,1,0,0,0,1,1,1,1,1,0,0,0,0],[0,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0],[0,0,1,1,1,1,1,1,1,1,1,0,0,0,0,0],[0,0,0,1,1,1,1,1,1,1,0,0,0,0,0,0],[0,0,0,0,1,1,1,1,1,1,0,0,0,0,0,0],[0,0,0,0,1,1,0,1,1,1,0,0,0,0,0,0],[0,0,0,0,1,1,0,0,1,1,0,0,0,0,0,0],[0,0,0,1,1,1,0,0,1,1,1,0,0,0,0,0],[0,0,0,1,1,0,0,0,0,1,1,0,0,0,0,0]]},
+  {name:'海豚',icon:'🐬',raw:[[0,0,0,0,0,0,0,0,0,0,0,1,1,1,0,0],[0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,0],[0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1],[0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,0],[0,0,1,1,1,1,1,1,1,1,1,1,1,0,0,0],[1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0],[0,0,1,1,1,1,1,1,1,1,0,0,0,0,0,0],[0,0,0,1,1,1,1,1,1,0,0,0,0,0,0,0],[0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0],[0,0,0,0,0,1,1,1,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,1,1,1,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,1,1,1,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0],[0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0],[0,0,0,0,0,0,0,1,0,0,1,1,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]]},
+  {name:'皇冠',icon:'👑',raw:[[0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0],[0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0],[0,0,1,1,0,0,1,1,1,0,0,1,1,0,0,0],[0,1,1,1,0,0,1,1,1,0,0,1,1,1,0,0],[0,1,1,1,1,0,1,1,1,0,1,1,1,1,0,0],[0,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0],[0,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0],[0,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0],[0,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0],[0,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0],[0,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]]},
+];
+
+// ====== STATE ======
+let G={p:[{n:'',a:0},{n:'',a:0}],cur:0,grid:null,tgt:0,pool:[],placing:null,prev:null,bomb:false,rnd:0,ot:false,otL:0,over:false,pid:0,pcs:{},ctn:null};
+
+const rng=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+const slp=ms=>new Promise(r=>setTimeout(r,ms));
+function scr(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active')}
+function tst(m,d=1800){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),d)}
+function showRules(){document.getElementById('rulesOv').classList.add('act')}
+function hideRules(){document.getElementById('rulesOv').classList.remove('act')}
+function cArea(raw){let a=0;for(const r of raw)for(const c of r)if(c)a++;return a}
+
+// 爆炸粒子特效
+async function explodeEffect(cells){
+  const cv=document.getElementById('gCanvas');
+  const ctx=cv.getContext('2d');
+  // 生成粒子：每个格子产生4-6个碎片
+  const particles=[];
+  for(const[r,c]of cells){
+    const cx=c*CL+CL/2, cy=r*CL+CL/2;
+    const n=rng(4,6);
+    for(let i=0;i<n;i++){
+      const angle=Math.random()*Math.PI*2;
+      const speed=2+Math.random()*4;
+      const size=3+Math.random()*6;
+      const colors=['#ff4444','#ff8800','#ffcc00','#ff6666','#ffffff'];
+      particles.push({
+        x:cx, y:cy,
+        vx:Math.cos(angle)*speed,
+        vy:Math.sin(angle)*speed-2,
+        size,
+        color:colors[rng(0,colors.length-1)],
+        life:1.0
+      });
+    }
+  }
+  
+  // 震屏
+  const gameArea=document.querySelector('.ca');
+  gameArea.style.transition='none';
+  
+  // 动画帧
+  const frames=25;
+  for(let f=0;f<frames;f++){
+    // 震屏
+    if(f<8){
+      const sx=(Math.random()-0.5)*8, sy=(Math.random()-0.5)*8;
+      cv.style.transform=`translate(${sx}px,${sy}px)`;
+    } else {
+      cv.style.transform='';
+    }
+    
+    draw();
+    
+    // 白色闪光（前几帧）
+    if(f<3){
+      ctx.fillStyle=`rgba(255,255,255,${0.3-f*0.1})`;
+      ctx.fillRect(0,0,cv.width,cv.height);
+    }
+    
+    // 画粒子
+    for(const p of particles){
+      if(p.life<=0)continue;
+      ctx.globalAlpha=p.life;
+      ctx.fillStyle=p.color;
+      ctx.beginPath();
+      ctx.rect(p.x-p.size/2,p.y-p.size/2,p.size,p.size);
+      ctx.fill();
+      // 更新
+      p.x+=p.vx;
+      p.y+=p.vy;
+      p.vy+=0.3; // 重力
+      p.life-=0.04;
+      p.size*=0.97;
+    }
+    ctx.globalAlpha=1;
+    
+    await slp(30);
+  }
+  cv.style.transform='';
+  draw();
+}
+
+// ====== GRID ======
+function initGrid(raw){G.grid=[];for(let r=0;r<GS;r++){G.grid[r]=[];for(let c=0;c<GS;c++)G.grid[r][c]=raw[r][c]?'e':null;}}
+
+function canPlace(cells,gr,gc){
+  for(const[cr,cc]of cells){const r=gr+cr,c=gc+cc;if(r<0||r>=GS||c<0||c>=GS||G.grid[r][c]!=='e')return false;}
+  return true;
+}
+
+// 检查积木在容器中是否有任何合法位置
+function hasAnyPlace(cells){
+  for(let r=-2;r<GS+2;r++)for(let c=-2;c<GS+2;c++)if(canPlace(cells,r,c))return true;
+  return false;
+}
+
+// 炸弹放置：允许溢出容器边界，但不能和已有积木重叠
+function canPlaceBomb(cells,gr,gc){
+  let anyOnGrid=false;
+  for(const[cr,cc]of cells){
+    const r=gr+cr,c=gc+cc;
+    // 格子在网格内时，不能和已有积木重叠
+    if(r>=0&&r<GS&&c>=0&&c<GS){
+      if(G.grid[r][c]!==null&&G.grid[r][c]!=='e') return false; // 重叠了已有积木
+      anyOnGrid=true;
+    }
+    // 溢出网格范围是允许的
+  }
+  return anyOnGrid; // 至少有一个格子在网格范围内（不能完全飘在外面）
+}
+
+function doPlace(cells,gr,gc,player){
+  const pid=++G.pid;const placed=[];
+  for(const[cr,cc]of cells){const r=gr+cr,c=gc+cc;G.grid[r][c]={p:player,id:pid};placed.push([r,c]);}
+  const area=cells.length;
+  G.pcs[pid]={p:player,c:placed,a:area};
+  G.p[player].a+=area;
+}
+
+function rmPiece(pid){
+  const pc=G.pcs[pid];if(!pc)return;
+  for(const[r,c]of pc.c)G.grid[r][c]='e';
+  G.p[pc.p].a-=pc.a;delete G.pcs[pid];
+}
+
+function adjPids(placed){
+  const s=new Set(),mk=new Set(placed.map(([r,c])=>r+','+c));
+  for(const[r,c]of placed){
+    for(const[dr,dc]of[[-1,0],[1,0],[0,-1],[0,1]]){
+      const nr=r+dr,nc=c+dc;if(nr<0||nr>=GS||nc<0||nc>=GS)continue;
+      const g=G.grid[nr][nc];if(g&&typeof g==='object'&&!mk.has(nr+','+nc))s.add(g.id);
+    }
+  }
+  return[...s];
+}
+
+// ====== RENDER ======
+function draw(){
+  const cv=document.getElementById('gCanvas');cv.width=GS*CL;cv.height=GS*CL;
+  const x=cv.getContext('2d');
+  x.fillStyle='#080e18';x.fillRect(0,0,cv.width,cv.height);
+  const cols=[{m:'#c0392b',l:'rgba(255,100,100,0.35)',d:'rgba(0,0,0,0.2)'},{m:'#2471a3',l:'rgba(100,180,255,0.35)',d:'rgba(0,0,0,0.2)'}];
+  for(let r=0;r<GS;r++)for(let c=0;c<GS;c++){
+    const px=c*CL,py=r*CL,s=G.grid[r][c];
+    if(s===null)continue;
+    if(s==='e'){x.fillStyle='#1a2a44';x.fillRect(px,py,CL,CL);x.strokeStyle='rgba(255,255,255,0.06)';x.lineWidth=.5;x.strokeRect(px+.5,py+.5,CL-1,CL-1);}
+    else{const co=cols[s.p];x.fillStyle=co.m;x.fillRect(px,py,CL,CL);x.fillStyle=co.l;x.fillRect(px+1,py+1,CL-2,3);x.fillRect(px+1,py+1,3,CL-2);x.fillStyle=co.d;x.fillRect(px+CL-2,py+2,2,CL-2);x.fillRect(px+2,py+CL-2,CL-2,2);x.strokeStyle='rgba(255,255,255,0.1)';x.lineWidth=.5;x.strokeRect(px+.5,py+.5,CL-1,CL-1);}
+  }
+  // Preview
+  if(G.prev&&G.placing){
+    const{r:gr,c:gc}=G.prev;
+    const ok=G.bomb?canPlaceBomb(G.placing.c,gr,gc):canPlace(G.placing.c,gr,gc);
+    const pCol=G.bomb?'rgba(200,50,50,':'(G.cur===0?\'rgba(192,57,43,\':\'rgba(36,113,163,\')';
+    const sCol=G.bomb?'#e74c3c':(G.cur===0?'#e74c3c':'#3498db');
+    for(const[cr,cc]of G.placing.c){
+      const r=gr+cr,c=gc+cc;
+      if(r<0||r>=GS||c<0||c>=GS){
+        // 溢出部分：只在炸弹模式画
+        if(G.bomb){
+          const px=c*CL,py=r*CL;
+          x.fillStyle=ok?'rgba(200,50,50,0.3)':'rgba(80,80,80,0.2)';
+          x.fillRect(px,py,CL,CL);
+        }
+        continue;
+      }
+      const px=c*CL,py=r*CL;
+      if(G.bomb){
+        x.fillStyle=ok?'rgba(200,50,50,0.5)':'rgba(80,80,80,0.3)';
+        x.fillRect(px,py,CL,CL);
+        x.strokeStyle=ok?'#ff4444':'#555';x.lineWidth=2;
+        x.strokeRect(px+1,py+1,CL-2,CL-2);
+        // 💣图标
+        if(ok){x.font=`${CL*0.55}px serif`;x.textAlign='center';x.textBaseline='middle';x.fillStyle='#fff';x.fillText('💣',px+CL/2,py+CL/2);}
+      } else {
+        x.fillStyle=ok?(G.cur===0?'rgba(192,57,43,0.45)':'rgba(36,113,163,0.45)'):'rgba(80,80,80,0.3)';
+        x.fillRect(px,py,CL,CL);
+        x.strokeStyle=ok?(G.cur===0?'#e74c3c':'#3498db'):'#555';x.lineWidth=ok?2:1;
+        if(!ok){x.setLineDash([4,4]);}
+        x.strokeRect(px+1,py+1,CL-2,CL-2);
+        x.setLineDash([]);
+      }
+    }
+  }
+}
+
+// ====== POOL ======
+function genPool(){
+  G.pool=[];
+  // 2小型(3-4格) + 4中型(5-6格) + 2大型(8-9格)
+  const small=PIECES.filter(p=>p.sz==='s'), med=PIECES.filter(p=>p.sz==='m'), large=PIECES.filter(p=>p.sz==='l');
+  const pick=(arr,n)=>{const sh=[...arr];for(let i=sh.length-1;i>0;i--){const j=rng(0,i);[sh[i],sh[j]]=[sh[j],sh[i]];}return sh.slice(0,n);};
+  G.pool=[...pick(small,2),...pick(med,4),...pick(large,2)];
+  for(let i=G.pool.length-1;i>0;i--){const j=rng(0,i);[G.pool[i],G.pool[j]]=[G.pool[j],G.pool[i]];}
+}
+function refill(){
+  while(G.pool.length<CFG.POOL){
+    // 补牌比例: 40%小 40%中 20%大
+    const r=Math.random();
+    let src;
+    if(r<0.4) src=PIECES.filter(p=>p.sz==='s');
+    else if(r<0.8) src=PIECES.filter(p=>p.sz==='m');
+    else src=PIECES.filter(p=>p.sz==='l');
+    const t=src[rng(0,src.length-1)];
+    G.pool.push({...t});
+  }
+}
+function ensureSmall(){}
+
+function renderPool(){
+  const box=document.getElementById('cBox');box.innerHTML='';
+  G.pool.forEach((p,i)=>{
+    const card=document.createElement('div');card.className='card';card.onclick=()=>selCard(i);
+    const maxR=Math.max(...p.c.map(c=>c[0]))+1,maxC=Math.max(...p.c.map(c=>c[1]))+1;
+    const cs=Math.min(16,Math.floor(70/Math.max(maxR,maxC)));
+    const cv=document.createElement('canvas');cv.width=maxC*cs+2;cv.height=maxR*cs+2;
+    const x=cv.getContext('2d');
+    for(const[cr,cc]of p.c){
+      x.fillStyle='#b0b8c4';x.fillRect(cc*cs+1,cr*cs+1,cs-1,cs-1);
+      x.fillStyle='rgba(255,255,255,0.35)';x.fillRect(cc*cs+2,cr*cs+2,cs-3,2);x.fillRect(cc*cs+2,cr*cs+2,2,cs-3);
+      x.fillStyle='rgba(0,0,0,0.1)';x.fillRect(cc*cs+cs-2,cr*cs+2,1,cs-3);x.fillRect(cc*cs+2,cr*cs+cs-2,cs-3,1);
+    }
+    const lbl=document.createElement('div');lbl.className='clbl';lbl.textContent=`${p.c.length}格`;
+    card.appendChild(cv);card.appendChild(lbl);box.appendChild(card);
+  });
+}
+
+// ====== INTERACTION ======
+function selCard(i){
+  if(G.over||G.placing)return;
+  G.placing=G.pool[i];
+  G.pool.splice(i,1);
+  // 检测是否有合法位置
+  if(hasAnyPlace(G.placing.c)){
+    G.bomb=false;
+    tst(`面积 = ${G.placing.c.length} 格`,1500);
+  } else {
+    G.bomb=true;
+    tst('💣 无处可放！变成炸弹积木！',2500);
+  }
+  renderPool();draw();
+}
+
+function setupCV(){
+  const cv=document.getElementById('gCanvas');
+  cv.onmousemove=e=>{
+    if(!G.placing)return;
+    const rect=cv.getBoundingClientRect();
+    G.prev={r:Math.floor((e.clientY-rect.top)/CL),c:Math.floor((e.clientX-rect.left)/CL)};draw();
+  };
+  cv.onclick=async e=>{
+    if(!G.placing)return;
+    const rect=cv.getBoundingClientRect();
+    const gc=Math.floor((e.clientX-rect.left)/CL),gr=Math.floor((e.clientY-rect.top)/CL);
+    
+    if(G.bomb){
+      // 炸弹模式
+      if(!canPlaceBomb(G.placing.c,gr,gc))return;
+      const piece=G.placing,player=G.cur;
+      G.placing=null;G.prev=null;G.bomb=false;
+      await doBombExplosion(piece,gr,gc,player);
+    } else {
+      // 正常模式
+      if(!canPlace(G.placing.c,gr,gc))return;
+      const piece=G.placing,player=G.cur;
+      G.placing=null;G.prev=null;
+      const newA=G.p[player].a+piece.c.length;
+      if(newA>G.tgt){await boom(piece,gr,gc,player);}
+      else{doPlace(piece.c,gr,gc,player);draw();updUI();if(G.p[player].a===G.tgt){await slp(400);end(player,'perfect');return;}}
+    }
+    refill();renderPool();
+    G.rnd++;G.cur=1-G.cur;
+    if(!G.ot&&G.rnd>=CFG.DEATH){G.ot=true;G.otL=CFG.OT*2;tst('⏰ 进入加时赛！',2000);}
+    if(G.ot){G.otL--;if(G.otL<=0){const a=G.p[0].a,b=G.p[1].a;end(a>b?0:b>a?1:-1,'ot');return;}}
+    if(!canAny()){const d0=Math.abs(G.tgt-G.p[0].a),d1=Math.abs(G.tgt-G.p[1].a);end(d0<d1?0:d1<d0?1:-1,'near');return;}
+    updUI();
+  };
+  cv.onmouseleave=()=>{G.prev=null;draw();};
+}
+
+async function doBombExplosion(piece,gr,gc,player){
+  // 临时画炸弹在容器上
+  const cv=document.getElementById('gCanvas'),ctx=cv.getContext('2d');
+  // 闪烁炸弹3次
+  for(let flash=0;flash<3;flash++){
+    draw();
+    for(const[cr,cc]of piece.c){
+      const r=gr+cr,c=gc+cc;
+      if(r>=0&&r<GS&&c>=0&&c<GS){
+        const px=c*CL,py=r*CL;
+        ctx.fillStyle='rgba(200,50,50,0.7)';ctx.fillRect(px,py,CL,CL);
+        ctx.font=`${CL*0.5}px serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+        ctx.fillStyle='#fff';ctx.fillText('💣',px+CL/2,py+CL/2);
+      }
+    }
+    await slp(300);
+    draw();
+    await slp(150);
+  }
+  
+  // 找炸弹位置相邻的已有积木
+  const bombCells=[];
+  for(const[cr,cc]of piece.c){const r=gr+cr,c=gc+cc;bombCells.push([r,c]);}
+  const adj=adjPids(bombCells);
+  
+  const ov=document.getElementById('ov'),ob=document.getElementById('ovB'),os=document.getElementById('ovS');
+  if(!adj.length){
+    ob.textContent='💣💥';os.textContent='炸弹爆炸了…但周围没有积木！空炸！';
+    ov.classList.add('act');await slp(1500);ov.classList.remove('act');
+  } else {
+    ob.textContent='💣💥 BOOM!';os.textContent='炸弹引爆！随机炸掉一块相邻积木…';
+    ov.classList.add('act');await slp(1000);ov.classList.remove('act');
+    const tid=adj[rng(0,adj.length-1)],victim=G.pcs[tid];
+    if(victim){
+      // 闪烁选中目标
+      for(let f=0;f<6;f++){
+        const fid=adj[f%adj.length],fp=G.pcs[fid];
+        if(fp)for(const[r,c]of fp.c){ctx.fillStyle='rgba(241,196,15,0.5)';ctx.fillRect(c*CL,r*CL,CL,CL);}
+        await slp(120+f*40);draw();
+      }
+      for(const[r,c]of victim.c){ctx.fillStyle='rgba(241,196,15,0.7)';ctx.fillRect(c*CL,r*CL,CL,CL);}
+      await slp(500);
+      const vp=victim.p,va=victim.a;
+      const victimCells=[...victim.c];
+      rmPiece(tid);
+      await explodeEffect(victimCells);
+      updUI();
+      ob.textContent='💣💥 BOOM!';os.textContent=`炸掉了${G.p[vp].n}的积木（面积${va}）！`;
+      ov.classList.add('act');await slp(1500);ov.classList.remove('act');
+    }
+  }
+  draw();updUI();
+}
+
+async function boom(piece,gr,gc,player){
+  const pid=++G.pid;const placed=[];
+  for(const[cr,cc]of piece.c){const r=gr+cr,c=gc+cc;G.grid[r][c]={p:player,id:pid};placed.push([r,c]);}
+  G.pcs[pid]={p:player,c:placed,a:piece.c.length};G.p[player].a+=piece.c.length;
+  draw();updUI();
+  const adj=adjPids(placed);
+  rmPiece(pid);draw();updUI();
+  const ov=document.getElementById('ov'),ob=document.getElementById('ovB'),os=document.getElementById('ovS');
+  if(!adj.length){ob.textContent='💥 魔法失控！';os.textContent='周围没有积木…空炸！';ov.classList.add('act');await slp(1500);ov.classList.remove('act');return;}
+  ob.textContent='💥 魔法失控！';os.textContent='随机炸掉一块相邻积木…';ov.classList.add('act');await slp(1000);ov.classList.remove('act');
+  const tid=adj[rng(0,adj.length-1)],victim=G.pcs[tid];
+  if(!victim)return;
+  // Flash
+  const cv=document.getElementById('gCanvas'),ctx=cv.getContext('2d');
+  for(let f=0;f<6;f++){
+    const fid=adj[f%adj.length],fp=G.pcs[fid];
+    if(fp)for(const[r,c]of fp.c){ctx.fillStyle='rgba(241,196,15,0.5)';ctx.fillRect(c*CL,r*CL,CL,CL);}
+    await slp(120+f*40);draw();
+  }
+  for(const[r,c]of victim.c){ctx.fillStyle='rgba(241,196,15,0.7)';ctx.fillRect(c*CL,r*CL,CL,CL);}
+  await slp(500);
+  const vp=victim.p,va=victim.a;
+  const victimCells2=[...victim.c];
+  rmPiece(tid);
+  await explodeEffect(victimCells2);
+  updUI();
+  ob.textContent='💥 BOOM!';os.textContent=`炸掉了${G.p[vp].n}的积木（面积${va}）！`;
+  ov.classList.add('act');await slp(1500);ov.classList.remove('act');
+  draw();updUI();
+}
+
+function canAny(){for(const pc of G.pool)for(let r=0;r<GS;r++)for(let c=0;c<GS;c++)if(canPlace(pc.c,r,c))return true;return false;}
+
+// ====== UI ======
+function updUI(){
+  const p=G.p;
+  document.getElementById('pn1').textContent=p[0].n;document.getElementById('pn2').textContent=p[1].n;
+  document.getElementById('pa1').textContent=p[0].a;document.getElementById('pa2').textContent=p[1].a;
+  const d0=G.tgt-p[0].a,d1=G.tgt-p[1].a;
+  const e1=document.getElementById('pd1'),e2=document.getElementById('pd2');
+  e1.textContent=d0>0?`差: ${d0}`:d0===0?'✅ 达标!':`超: ${-d0}`;
+  e2.textContent=d1>0?`差: ${d1}`:d1===0?'✅ 达标!':`超: ${-d1}`;
+  e1.className='pd'+(d0<=5&&d0>0?' cl':'');e2.className='pd'+(d1<=5&&d1>0?' cl':'');
+  document.getElementById('tgtD').textContent=`目标: ${G.tgt}`;
+  document.getElementById('p1').className='pp'+(G.cur===0?' ar':'');
+  document.getElementById('p2').className='pp'+(G.cur===1?' ab':'');
+  document.getElementById('tInfo').innerHTML=`<span class="arrow">👉</span> 轮到：<span class="${G.cur===0?'red-t':'blue-t'}">${G.p[G.cur].n}</span> 操作`;
+  const abar=document.querySelector('.abar');
+  abar.className='abar '+(G.cur===0?'turn-r':'turn-b');
+  const te=document.getElementById('tmrD');
+  const curRound=Math.floor(G.rnd/2)+1;
+  const totalRounds=Math.floor(CFG.DEATH/2);
+  if(G.ot){te.textContent=`⏰ 加时赛 剩${Math.ceil(G.otL/2)}回合`;te.className='tmr urg';}
+  else if(G.rnd>=CFG.DEATH-6){te.textContent=`回合 ${curRound}/${totalRounds} ⚠️`;te.className='tmr urg';}
+  else{te.textContent=`回合 ${curRound}/${totalRounds}`;te.className='tmr';}
+}
+
+function end(w,reason){
+  G.over=true;scr('resultScreen');
+  const t=document.getElementById('rTitle'),sub=document.getElementById('rSubtitle'),d=document.getElementById('rDetail');
+  if(w===-1){
+    t.textContent='🤝 平局！';
+    sub.textContent='势均力敌！';
+    sub.style.color='#f1c40f';
+    d.innerHTML=`${G.p[0].n}: ${G.p[0].a} 格<br>${G.p[1].n}: ${G.p[1].a} 格<br>目标: ${G.tgt} 格`;
+  } else {
+    const wn=G.p[w],ln=G.p[1-w];
+    const wColor=w===0?'#ff6b6b':'#5dade2';
+    const emoji=w===0?'🔴':'🔵';
+    if(reason==='perfect'){
+      t.textContent='🎆🎆🎆 完美！🎆🎆🎆';
+      t.style.color='#f1c40f';
+      sub.innerHTML=`${emoji} <span style="color:${wColor};font-size:36px">${wn.n}</span> 精准达标！`;
+    } else if(reason==='ot'){
+      t.textContent='⏰ 加时赛结束！';
+      sub.innerHTML=`${emoji} <span style="color:${wColor};font-size:36px">${wn.n}</span> 获胜！`;
+    } else {
+      t.textContent='🏆 游戏结束！';
+      sub.innerHTML=`${emoji} <span style="color:${wColor};font-size:36px">${wn.n}</span> 获胜！`;
+    }
+    d.innerHTML=`<span style="color:${wColor};font-size:24px;font-weight:900">${wn.n}: ${wn.a} 格</span><br>${ln.n}: ${ln.a} 格<br><br>目标: ${G.tgt} 格 | 回合: ${Math.floor(G.rnd/2)+1}`;
+  }
+  // 烟花动画
+  startFireworks(w);
+}
+
+function startFireworks(winner){
+  const cv=document.getElementById('fireworkCanvas');
+  cv.width=window.innerWidth;cv.height=window.innerHeight;
+  const ctx=cv.getContext('2d');
+  const particles=[];
+  const wColor=winner===0?[[255,100,100],[255,200,100]]:winner===1?[[100,150,255],[100,220,255]]:[[255,220,50],[255,150,50]];
+  let frame=0;
+  
+  function spawnBurst(){
+    const bx=Math.random()*cv.width;
+    const by=cv.height*0.1+Math.random()*cv.height*0.5;
+    const count=30+Math.floor(Math.random()*20);
+    const colorSet=wColor[Math.floor(Math.random()*wColor.length)];
+    for(let i=0;i<count;i++){
+      const angle=Math.random()*Math.PI*2;
+      const speed=1.5+Math.random()*4;
+      const r=colorSet[0]+Math.floor(Math.random()*40-20);
+      const g=colorSet[1]+Math.floor(Math.random()*40-20);
+      const b=colorSet[2]+Math.floor(Math.random()*40-20);
+      particles.push({
+        x:bx,y:by,
+        vx:Math.cos(angle)*speed,
+        vy:Math.sin(angle)*speed,
+        life:1,decay:0.01+Math.random()*0.015,
+        size:2+Math.random()*3,
+        r,g,b
+      });
+    }
+  }
+  
+  function animate(){
+    if(!document.getElementById('resultScreen').classList.contains('active'))return;
+    ctx.fillStyle='rgba(13,27,42,0.15)';
+    ctx.fillRect(0,0,cv.width,cv.height);
+    
+    if(frame%20===0) spawnBurst();
+    if(frame%35===0) spawnBurst();
+    
+    for(let i=particles.length-1;i>=0;i--){
+      const p=particles[i];
+      p.x+=p.vx;p.y+=p.vy;p.vy+=0.04;
+      p.life-=p.decay;
+      if(p.life<=0){particles.splice(i,1);continue;}
+      ctx.globalAlpha=p.life;
+      ctx.fillStyle=`rgb(${p.r},${p.g},${p.b})`;
+      ctx.beginPath();
+      ctx.arc(p.x,p.y,p.size*p.life,0,Math.PI*2);
+      ctx.fill();
+      // 拖尾
+      ctx.globalAlpha=p.life*0.3;
+      ctx.beginPath();
+      ctx.arc(p.x-p.vx,p.y-p.vy,p.size*p.life*0.6,0,Math.PI*2);
+      ctx.fill();
+    }
+    ctx.globalAlpha=1;
+    frame++;
+    requestAnimationFrame(animate);
+  }
+  
+  spawnBurst();spawnBurst();spawnBurst();
+  animate();
+}
+
+// ====== START ======
+function startGame(){
+  G.p[0].n=document.getElementById('n1').value.trim()||'红方';
+  G.p[1].n=document.getElementById('n2').value.trim()||'蓝方';
+  scr('pickScreen');runSlot();
+}
+
+async function runSlot(){
+  const m=document.getElementById('slotM'),info=document.getElementById('pickInfo');m.innerHTML='';
+  CONTAINERS.forEach(c=>{const d=document.createElement('div');d.className='slot-item';d.textContent=c.icon;m.appendChild(d)});
+  const items=m.querySelectorAll('.slot-item'),total=CONTAINERS.length;
+  let cur=0,speed=80;const target=rng(0,total-1),steps=total*3+target;
+  for(let s=0;s<steps;s++){items.forEach(it=>it.classList.remove('sel'));items[cur%total].classList.add('sel');cur++;if(s>steps-total)speed+=40;else if(s>steps-total*2)speed+=15;await slp(speed);}
+  items.forEach(it=>it.classList.remove('sel'));items[target].classList.add('sel');
+  G.ctn=CONTAINERS[target];const area=cArea(G.ctn.raw);G.tgt=Math.round(area*CFG.RATIO);
+  info.textContent=`${G.ctn.icon} ${G.ctn.name}！容器: ${area}格 | 目标: ${G.tgt}`;
+  await slp(2000);initGrid(G.ctn.raw);genPool();scr('gameScreen');setupCV();renderPool();draw();updUI();
+}
+
+document.getElementById('n1').focus();
+</script>
+</body>
+</html>
